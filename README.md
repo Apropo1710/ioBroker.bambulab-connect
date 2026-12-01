@@ -98,6 +98,15 @@ The H2C is a multi-tool printer; nozzle temperature and G-code commands that add
 
 Fields the printer did not report are `null`. Jobs that end while the adapter is not running are not recorded.
 
+### Preview picture and model data
+
+When a job starts, the adapter downloads its 3MF once from the printer's local FTPS server (port 990, user `bblp`, access code; one retry after 3 minutes) and reads:
+
+* the plate picture, stored as file `<printer>/<job>.png` in the meta object `bambulab-connect.<n>.previews` (`previewFile` holds the file name; pictures not referenced any more are deleted),
+* `title` and `designer` from the model metadata and `makerWorld` (true if the file was downloaded from MakerWorld).
+
+`designId` is the MakerWorld model ID reported by the printer (`print.design_id`; link `https://makerworld.com/models/<designId>`). Not every printer reports it (e.g. A1 Mini). These fields are added to the history entries; `<printer>.history.current` holds the same data for the current job. No cloud access is used.
+
 ## Changelog
 <!--
 	Placeholder for the next version (at the beginning of the line):
@@ -105,6 +114,7 @@ Fields the printer did not report are `null`. Jobs that end while the adapter is
 -->
 ### __WORK IN PROGRESS__
 * (Apropo1710) Print history per printer in `<printer>.history.jobs` (last 50 finished/failed jobs)
+* (Apropo1710) Preview picture, title, designer and MakerWorld ID per job (3MF loaded once per job via local FTPS); `<printer>.history.current`
 * (Apropo1710) Fix: `<printer>.info.connection` is set to `true` when the printer connects (was always `false`)
 
 ### 0.4.14 (2026-11-22)

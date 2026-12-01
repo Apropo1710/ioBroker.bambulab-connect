@@ -5,6 +5,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 ## Stand 22.11.2026 – Version 0.4.14
 
 - **Auf `main`, noch nicht am Drucker getestet (auf Nutzerwunsch vor dem Hardwaretest übernommen, 27.11.2026):** Druckverlauf pro Drucker in `<Drucker>.history.jobs` (letzte 50 beendete/fehlgeschlagene Drucke als JSON) – Datenquelle für die Bambu-Anzeige in HomePilot.
+- **Auf `main`, noch nicht am Drucker getestet (auf Nutzerwunsch vor dem Hardwaretest übernommen, 01.12.2026):** Vorschaubild, Titel, Designer und MakerWorld-ID pro Druck für HomePilot. Der Adapter lädt einmal pro Druck die 3MF per FTPS (Port 990) vom Drucker, legt das Plattenbild als Datei in `previews/<Drucker>/<Auftrag>.png` ab und ergänzt `history.jobs` sowie den neuen Datenpunkt `history.current`. Neue Abhängigkeit `basic-ftp`. `design_id` melden H2C und X1C, der A1 Mini nicht.
 - **0.4.14:** `<Drucker>.raw.err2.err_code` als gemischter Typ: Der H2C sendet bei aktivem Fehler (z. B. Luftdruck-Fehlalarm am 22.11.2026) einen Text-Code, der vorher abgelehnt wurde. Format dieses Codes noch unbekannt.
 - **0.4.13:** Zugangsdaten-Vergleich mit dem Original-Adapter `bambulab` entfernt (Original wurde am 20.11.2026 deinstalliert); Zugangsdaten-Diagnose nur noch im Debug-Log. Verbindung und Datenpunkte unverändert.
 - **0.4.12:** Definitionen für die HMS-Felder `action` und `timestamp` (`<Drucker>.status.hms.<n>`) aus neuerer A1-Firmware (Warnung im Log vom 20.11.2026); sonst wie 0.4.11.
@@ -37,6 +38,8 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 
 - `<Drucker>.info.connection` wurde nie auf `true` gesetzt (seit Einführung des Verbindungsstatus pro Drucker); behoben am 27.11.2026, am Drucker noch nicht bestätigt.
 - Druckverlauf am Drucker testen: nach einem Testdruck muss ein Eintrag in `<Drucker>.history.jobs` stehen (fertig und abgebrochen).
+- Vorschaubild am Drucker testen: bei H2C, X1C und A1 Mini muss nach Druckstart `history.current` mit `previewFile` gefüllt sein und das Bild unter Objekte → Dateien → `bambulab-connect.0.previews` liegen; FTPS am H2C und A1 Mini (SD-Karte nötig?) ist ungeprüft.
+- Integrationstest (`adapter-tests`) schlägt seit 01.12.2026 auch auf unverändertem `main` fehl: `iobroker-data/iobroker.json` fehlt beim Testaufbau (Testumgebung, nicht Adaptercode; lokal reproduziert). PR #25 wurde trotzdem gemergt (Nutzerentscheidung); Ursache noch klären.
 - Falls macOS-Runner bei GitHub wieder ausfallen: macOS in der CI-Matrix erneut pausieren.
 
 ## Regeln für Änderungen
@@ -45,7 +48,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 2. Zusammengehörige Änderungen bündeln; pro Stand ein CI-Lauf.
 3. Vor dem Push `npm run lint`, `npm run check` und `npm run test:unit` ausführen.
 4. CI-Ergebnis, lokale Tests und Hardwaretest klar unterscheiden.
-5. Eigene Änderungen am Adapter erst nach einem Test am Drucker nach `main` übernehmen. Ausnahme: Dependabot-Updates (einmal im Monat am 13.; Laufzeit-Bibliotheken nur Fehlerkorrekturen und Sicherheitsupdates, Entwicklungswerkzeuge auch kleinere Updates) werden nach grüner Test-Matrix automatisch gemergt und bei der nächsten Installation am Drucker mitgetestet – ein Merge auf `main` aktualisiert die laufende ioBroker-Installation nicht.
+5. Eigene Änderungen nach grünen lokalen Prüfungen (lint, check, test:unit) sofort per PR nach `main` übernehmen; installiert wird immer von `main`, nie von einem Branch (Nutzerentscheidung 01.12.2026). Der Test am Drucker folgt danach und bleibt hier offener Punkt, bis er bestätigt ist. Ausnahme: Dependabot-Updates (einmal im Monat am 13.; Laufzeit-Bibliotheken nur Fehlerkorrekturen und Sicherheitsupdates, Entwicklungswerkzeuge auch kleinere Updates) werden nach grüner Test-Matrix automatisch gemergt und bei der nächsten Installation am Drucker mitgetestet – ein Merge auf `main` aktualisiert die laufende ioBroker-Installation nicht.
 6. Herkunftshinweis und MIT-Lizenz erhalten.
 7. Keine veralteten Branches, PRs oder Dateien liegen lassen.
 8. Arbeitsregeln für Menschen und KI-Werkzeuge stehen in `AGENTS.md` (`CLAUDE.md` verweist darauf); der Workflow „Docs guard“ verhindert weitere Statusdateien.
