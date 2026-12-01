@@ -50,4 +50,5 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 5. Eigene Änderungen nach grünen lokalen Prüfungen (lint, check, test:unit) sofort per PR nach `main` übernehmen; installiert wird immer von `main`, nie von einem Branch (Nutzerentscheidung 01.12.2026). Der Test am Drucker folgt danach und bleibt hier offener Punkt, bis er bestätigt ist. Ausnahme: Dependabot-Updates (einmal im Monat am 13.; Laufzeit-Bibliotheken nur Fehlerkorrekturen und Sicherheitsupdates, Entwicklungswerkzeuge auch kleinere Updates) werden nach grüner Test-Matrix automatisch gemergt und bei der nächsten Installation am Drucker mitgetestet – ein Merge auf `main` aktualisiert die laufende ioBroker-Installation nicht.
 6. Herkunftshinweis und MIT-Lizenz erhalten.
 7. Keine veralteten Branches, PRs oder Dateien liegen lassen.
-8. Arbeitsregeln für Menschen und KI-Werkzeuge stehen in `AGENTS.md` (`CLAUDE.md` verweist darauf); der Workflow „Docs guard“ verhindert weitere Statusdateien.
+8. Getestet wird immer gegen die stabile ioBroker-Version (`controllerVersion: 'latest'` in `test/integration.js`), nie gegen Beta oder `dev` – der Nutzer setzt selbst nur stable ein (Nutzerentscheidung 01.12.2026).
+9. Arbeitsregeln für Menschen und KI-Werkzeuge stehen in `AGENTS.md` (`CLAUDE.md` verweist darauf); der Workflow „Docs guard“ verhindert weitere Statusdateien.
