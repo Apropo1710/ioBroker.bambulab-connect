@@ -16,7 +16,16 @@ const jsonExplorer = require('./lib/jsonExplorer'); // Local optimized jsonExplo
 const organizeTelemetry = require('./lib/telemetryStructure');
 const convert = require('./lib/converter'); // Load converter functions
 const deriveFirmwareUpdate = require('./lib/firmwareUpdate');
-const { MAX_HISTORY_ENTRIES, PrintHistoryTracker, parseHistory } = require('./lib/printHistory');
+const { ACTIVE_STATES, MAX_HISTORY_ENTRIES, PrintHistoryTracker, parseHistory } = require('./lib/printHistory');
+const { downloadJobFile } = require('./lib/jobFile');
+const { readPreview } = require('./lib/threeMf');
+const fs = require('node:fs');
+const path = require('node:path');
+
+/** Meta object that holds the preview pictures (files `<printer>/<job>.png`). */
+const PREVIEW_META_ID = 'previews';
+/** First preview attempt after a job was detected, and one retry (file may still be uploading). */
+const PREVIEW_DELAYS_MS = [20000, 180000];
 const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute library
 const { getPrinters, ensureUniqueIds, ensureUniqueSerials, getStalePrinterRootIds } = require('./lib/printerConfig');
 const {
@@ -316,6 +325,23 @@ class BambulabConnect extends utils.Adapter {
             },
             native: {},
         });
+        await this.extendObjectAsync(`${printerId}.history.current`, {
+            type: 'state',
+            common: {
+                name: 'Current print job with preview data (JSON)',
+                type: 'string',
+                role: 'json',
+                read: true,
+                write: false,
+                def: '',
+            },
+            native: {},
+        });
+        await this.extendObjectAsync(PREVIEW_META_ID, {
+            type: 'meta',
+            common: { name: 'Print preview pictures', type: 'meta.user' },
+            native: {},
+        });
         let stored = [];
         try {
             const state = await this.getStateAsync(`${printerId}.history.jobs`);
@@ -324,6 +350,118 @@ class BambulabConnect extends utils.Adapter {
             this.log.warn(`Could not read print history of "${context.printerName}": ${e}`);
         }
         context.printHistory = new PrintHistoryTracker(stored);
+        context.previewKey = null;
+        context.currentJobJson = null;
+        await this.cleanupPreviews(context);
+    }
+
+    /**
+     * Delete preview pictures of one printer that are no longer referenced.
+     *
+     * @param {any} context Printer runtime context.
+     */
+    async cleanupPreviews(context) {
+        if (!context.printHistory) {
+            return;
+        }
+        try {
+            const keep = context.printHistory.referencedPreviews();
+            const files = await this.readDirAsync(`${this.namespace}.${PREVIEW_META_ID}`, context.printerId);
+            for (const file of files || []) {
+                const name = `${context.printerId}/${file.file}`;
+                if (!file.isDir && !keep.has(name)) {
+                    await this.delFileAsync(`${this.namespace}.${PREVIEW_META_ID}`, name);
+                }
+            }
+        } catch {
+            // No preview folder yet.
+        }
+    }
+
+    /**
+     * Write <printer>.history.current when it changed.
+     */
+    async writeCurrentJob() {
+        const current = this.printHistory?.currentJob() ?? null;
+        const json = current ? JSON.stringify(current) : '';
+        if (json === this.currentJobJson) {
+            return;
+        }
+        this.currentJobJson = json;
+        await this.setStateAsync(`${this.printerId}.history.current`, { val: json, ack: true });
+    }
+
+    /**
+     * Load preview picture and model data of a job from the printer (once per job, one retry).
+     *
+     * @param {string} key Job key.
+     * @param {number} attempt Attempt index.
+     */
+    schedulePreview(key, attempt) {
+        const delay = PREVIEW_DELAYS_MS[attempt];
+        if (delay === undefined) {
+            return;
+        }
+        this.setTimeout(() => {
+            if (this.shuttingDown) {
+                return;
+            }
+            this.loadPreview(key).catch(e => {
+                if (attempt + 1 < PREVIEW_DELAYS_MS.length) {
+                    this.log.debug(
+                        `Preview for "${this.printerName}" not loaded yet (${e.message || e}), retrying later`,
+                    );
+                    this.schedulePreview(key, attempt + 1);
+                } else {
+                    this.log.info(`Could not load print preview from "${this.printerName}": ${e.message || e}`);
+                }
+            });
+        }, delay);
+    }
+
+    /**
+     * @param {string} key Job key.
+     */
+    async loadPreview(key) {
+        const job = this.printHistory?.job || {};
+        if (this.printHistory?.currentKey() !== key && !this.printHistory?.entries.some(entry => entry.key === key)) {
+            return;
+        }
+        const dataDir = utils.getAbsoluteInstanceDataDir(this);
+        await fs.promises.mkdir(dataDir, { recursive: true });
+        const tempFile = path.join(dataDir, `preview-${this.printerId}.3mf`);
+        try {
+            await downloadJobFile({
+                host: this.config.host,
+                accessCode: this.config.Password,
+                gcodeFile: job.file || null,
+                subtaskName: job.name || null,
+                targetPath: tempFile,
+            });
+            const result = await readPreview(tempFile, job.file || null);
+            let previewFile = null;
+            if (result.picture) {
+                previewFile = `${this.printerId}/${key}.png`;
+                await this.writeFileAsync(`${this.namespace}.${PREVIEW_META_ID}`, previewFile, result.picture);
+            }
+            const changed = this.printHistory.setJobMeta(key, {
+                previewFile,
+                title: result.title,
+                designer: result.designer,
+                makerWorld: result.makerWorld,
+            });
+            if (changed) {
+                await this.setStateAsync(`${this.printerId}.history.jobs`, {
+                    val: this.printHistory.toJSON(),
+                    ack: true,
+                });
+            }
+            await this.writeCurrentJob();
+            await this.cleanupPreviews(this);
+            this.log.debug(`Preview for "${this.printerName}" loaded (${previewFile || 'no picture'})`);
+        } finally {
+            await fs.promises.rm(tempFile, { force: true });
+        }
     }
 
     /**
@@ -343,7 +481,20 @@ class BambulabConnect extends utils.Adapter {
                     val: this.printHistory.toJSON(),
                     ack: true,
                 });
+                await this.cleanupPreviews(this);
             }
+            const key = this.printHistory.currentKey();
+            const job = this.printHistory.job;
+            if (
+                key &&
+                key !== this.previewKey &&
+                ACTIVE_STATES.has(this.printHistory.lastState || '') &&
+                (job.file || job.name)
+            ) {
+                this.previewKey = key;
+                this.schedulePreview(key, 0);
+            }
+            await this.writeCurrentJob();
         } catch (e) {
             this.log.warn(`Could not update print history of "${this.printerName}": ${e}`);
         }

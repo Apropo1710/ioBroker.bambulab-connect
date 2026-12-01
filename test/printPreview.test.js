@@ -1,0 +1,126 @@
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { expect } = require('chai');
+const { PrintHistoryTracker } = require('../lib/printHistory');
+const { pickJobFile } = require('../lib/jobFile');
+const { parseModelMetadata, plateCandidates, readPreview } = require('../lib/threeMf');
+
+const START = 1764200000;
+
+/**
+ * Build a minimal ZIP file (deflated entries).
+ *
+ * @param {Record<string, Buffer|string>} files Entries.
+ * @returns {Buffer} ZIP content.
+ */
+function buildZip(files) {
+    const locals = [];
+    const centrals = [];
+    let offset = 0;
+    for (const [name, content] of Object.entries(files)) {
+        const data = Buffer.from(content);
+        const compressed = zlib.deflateRawSync(data);
+        const nameBuffer = Buffer.from(name);
+        const local = Buffer.alloc(30);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(8, 8);
+        local.writeUInt32LE(compressed.length, 18);
+        local.writeUInt32LE(data.length, 22);
+        local.writeUInt16LE(nameBuffer.length, 26);
+        const central = Buffer.alloc(46);
+        central.writeUInt32LE(0x02014b50, 0);
+        central.writeUInt16LE(8, 10);
+        central.writeUInt32LE(compressed.length, 20);
+        central.writeUInt32LE(data.length, 24);
+        central.writeUInt16LE(nameBuffer.length, 28);
+        central.writeUInt32LE(offset, 42);
+        locals.push(local, nameBuffer, compressed);
+        centrals.push(central, nameBuffer);
+        offset += 30 + nameBuffer.length + compressed.length;
+    }
+    const cd = Buffer.concat(centrals);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(Object.keys(files).length, 8);
+    eocd.writeUInt16LE(Object.keys(files).length, 10);
+    eocd.writeUInt32LE(cd.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    return Buffer.concat([...locals, cd, eocd]);
+}
+
+describe('print preview', () => {
+    it('reads plate picture and MakerWorld metadata from a 3MF', async () => {
+        const file = path.join(os.tmpdir(), `bambu-preview-test-${process.pid}.3mf`);
+        fs.writeFileSync(
+            file,
+            buildZip({
+                '3D/3dmodel.model':
+                    '<model><metadata name="Title">Baby &amp; Dragon</metadata><metadata name="Designer">maya</metadata>' +
+                    '<resources></resources><metadata name="DesignModelId">US1</metadata></model>',
+                'Metadata/slice_info.config': '<config><plate><metadata key="index" value="2"/></plate></config>',
+                'Metadata/plate_1.png': 'one',
+                'Metadata/plate_2.png': 'two',
+            }),
+        );
+        try {
+            const result = await readPreview(file, null);
+            expect(result).to.include({ title: 'Baby & Dragon', designer: 'maya', makerWorld: true });
+            expect(result.picture?.toString()).to.equal('two');
+        } finally {
+            fs.rmSync(file, { force: true });
+        }
+    });
+
+    it('treats own models without MakerWorld markers as own', () => {
+        expect(parseModelMetadata('<metadata name="Title">Box</metadata>')).to.deep.equal({
+            title: 'Box',
+            designer: null,
+            makerWorld: false,
+        });
+    });
+
+    it('prefers the plate from gcode_file', () => {
+        expect(plateCandidates('', '/data/Metadata/plate_3.gcode')).to.deep.equal([3, 1]);
+    });
+
+    it('picks the newest matching 3MF on the printer', () => {
+        const files = [
+            { folder: '/', name: 'other.3mf', size: 1, modifiedAt: new Date(3) },
+            { folder: '/', name: 'dragonbaby.gcode.3mf', size: 1, modifiedAt: new Date(1) },
+            { folder: '/cache', name: 'dragonbaby.3mf', size: 1, modifiedAt: new Date(2) },
+        ];
+        expect(pickJobFile(files, 'dragonbaby.3mf', 'dragonbaby')?.folder).to.equal('/cache');
+        expect(pickJobFile(files, null, 'missing')).to.equal(null);
+    });
+
+    it('keeps preview data and design ID with the job and its history entry', () => {
+        const tracker = new PrintHistoryTracker();
+        tracker.update({
+            gcode_state: 'RUNNING',
+            subtask_name: 'dragonbaby',
+            task_id: '1508970504',
+            gcode_start_time: START,
+            design_id: '2518894',
+        });
+        const meta = { previewFile: 'p/task-1508970504.png', title: 'Dragon', designer: 'maya', makerWorld: true };
+        expect(tracker.setJobMeta('task-1508970504', meta)).to.equal(false);
+        expect(tracker.currentJob()).to.include({ designId: '2518894', title: 'Dragon' });
+        const entry = tracker.update({ gcode_state: 'FINISH' });
+        expect(entry).to.include({ key: 'task-1508970504', designId: '2518894', previewFile: meta.previewFile });
+        expect([...tracker.referencedPreviews()]).to.deep.equal([meta.previewFile]);
+    });
+
+    it('adds a late preview to an already recorded entry and ignores design ID 0', () => {
+        const tracker = new PrintHistoryTracker();
+        tracker.update({ gcode_state: 'RUNNING', subtask_name: 'Box', task_id: '0', gcode_start_time: START, design_id: '0' });
+        const entry = tracker.update({ gcode_state: 'FINISH' });
+        expect(entry).to.include({ key: `start-${START}`, designId: null, previewFile: null });
+        const meta = { previewFile: 'p/x.png', title: null, designer: null, makerWorld: false };
+        expect(tracker.setJobMeta(`start-${START}`, meta)).to.equal(true);
+        expect(JSON.parse(tracker.toJSON())[0].previewFile).to.equal('p/x.png');
+    });
+});
