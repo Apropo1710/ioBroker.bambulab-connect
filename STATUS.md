@@ -31,7 +31,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 
 - `npm run test:unit` (Unit- und Paket-Tests) läuft lokal und in der CI („Test and Release“).
 - Die CI führt außerdem Lint und die TypeScript-Prüfung (`npm run check`) aus; beide müssen ohne Fehler durchlaufen (Stand 19.11.2026: 0 Warnungen, PR #12).
-- Die CI prüft zusätzlich den Adapterstart (Integrationstest) auf Ubuntu, Windows und macOS mit Node 22/24.
+- Die CI prüft zusätzlich den Adapterstart (Integrationstest) auf Ubuntu, Windows und macOS mit Node 22/24, mit der stabilen js-controller-Version (`controllerVersion: 'latest'`; die Vorgabe `dev` zog am 30.11.2026 eine fehlerhafte 8.0-Beta, bei der `iobroker.json` fehlte).
 - CI-Erfolg ersetzt keinen Test am echten Drucker.
 
 ## Offene Punkte
@@ -39,7 +39,6 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 - `<Drucker>.info.connection` wurde nie auf `true` gesetzt (seit Einführung des Verbindungsstatus pro Drucker); behoben am 27.11.2026, am Drucker noch nicht bestätigt.
 - Druckverlauf am Drucker testen: nach einem Testdruck muss ein Eintrag in `<Drucker>.history.jobs` stehen (fertig und abgebrochen).
 - Vorschaubild am Drucker testen: bei H2C, X1C und A1 Mini muss nach Druckstart `history.current` mit `previewFile` gefüllt sein und das Bild unter Objekte → Dateien → `bambulab-connect.0.previews` liegen; FTPS am H2C und A1 Mini (SD-Karte nötig?) ist ungeprüft.
-- Integrationstest (`adapter-tests`) schlägt seit 01.12.2026 auch auf unverändertem `main` fehl: `iobroker-data/iobroker.json` fehlt beim Testaufbau (Testumgebung, nicht Adaptercode; lokal reproduziert). PR #25 wurde trotzdem gemergt (Nutzerentscheidung); Ursache noch klären.
 - Falls macOS-Runner bei GitHub wieder ausfallen: macOS in der CI-Matrix erneut pausieren.
 
 ## Regeln für Änderungen
