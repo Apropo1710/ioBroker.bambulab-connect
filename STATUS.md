@@ -39,6 +39,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 - `<Drucker>.info.connection` wurde nie auf `true` gesetzt (seit Einführung des Verbindungsstatus pro Drucker); behoben am 27.11.2026, am Drucker noch nicht bestätigt.
 - Druckverlauf am Drucker testen: nach einem Testdruck muss ein Eintrag in `<Drucker>.history.jobs` stehen (fertig und abgebrochen).
 - Vorschaubild am Drucker testen (`feat/print-preview`): bei H2C, X1C und A1 Mini muss nach Druckstart `history.current` mit `previewFile` gefüllt sein und das Bild unter Objekte → Dateien → `bambulab-connect.0.previews` liegen; FTPS am H2C und A1 Mini (SD-Karte nötig?) ist ungeprüft.
+- Integrationstest (`adapter-tests`) schlägt seit 01.12.2026 auch auf unverändertem `main` fehl: `iobroker-data/iobroker.json` fehlt beim Testaufbau (Testumgebung, nicht Adaptercode; lokal reproduziert). Ursache klären, bevor PR #25 gemergt wird.
 - Falls macOS-Runner bei GitHub wieder ausfallen: macOS in der CI-Matrix erneut pausieren.
 
 ## Regeln für Änderungen
