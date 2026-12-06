@@ -170,5 +170,4 @@ describe('Local jsonExplorer async traversal', () => {
         expect(stateWrites).to.have.lengthOf(2);
         expect(stateWrites[1].state.val).to.equal(221);
     });
-
 });

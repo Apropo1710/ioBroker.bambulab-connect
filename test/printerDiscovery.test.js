@@ -26,8 +26,13 @@ describe('printerDiscovery', () => {
     });
 
     it('uses the sender IP when LOCATION is absent', () => {
-        const packet = 'NOTIFY * HTTP/1.1\r\nUSN: uuid:SERIAL-1::urn:bambulab-com:device:N1\r\nDevModel.bambu.com: N1\r\n';
-        expect(parseDiscoveryPacket(packet, '10.0.0.20')).to.include({ ip: '10.0.0.20', serial: 'SERIAL-1', model: 'A1 mini' });
+        const packet =
+            'NOTIFY * HTTP/1.1\r\nUSN: uuid:SERIAL-1::urn:bambulab-com:device:N1\r\nDevModel.bambu.com: N1\r\n';
+        expect(parseDiscoveryPacket(packet, '10.0.0.20')).to.include({
+            ip: '10.0.0.20',
+            serial: 'SERIAL-1',
+            model: 'A1 mini',
+        });
     });
 
     it('ignores unrelated SSDP and non-Bambu packets', () => {

@@ -139,7 +139,10 @@ describe('printerRuntime', () => {
         const states = [];
         const warnings = [];
         const infos = [];
-        const adapter = { config: {}, log: { warn: message => warnings.push(message), info: message => infos.push(message) } };
+        const adapter = {
+            config: {},
+            log: { warn: message => warnings.push(message), info: message => infos.push(message) },
+        };
         const context = createPrinterContext(adapter, { id: 'P1', name: 'Bambu A1 Mini 2', serial: 'S1' });
         context.clientConnection.connected = true;
         context.clientConnection.initiated = true;
@@ -184,21 +187,26 @@ describe('printerRuntime', () => {
 
     it('routes fully qualified states to the configured printer ID', () => {
         const ids = ['A1_Mini', 'X1C', 'H2C'];
-        expect(getPrinterIdFromStateId('bambulab-connect.0.A1_Mini.control.pause', 'bambulab-connect.0', ids))
-            .to.equal('A1_Mini');
-        expect(getPrinterIdFromStateId('bambulab-connect.0.X1C.hms.hmsErrors', 'bambulab-connect.0', ids))
-            .to.equal('X1C');
-        expect(getPrinterIdFromStateId('bambulab-connect.0.unknown.control.pause', 'bambulab-connect.0', ids))
-            .to.equal(null);
-        expect(getPrinterIdFromStateId('other.0.X1C.control.pause', 'bambulab-connect.0', ids))
-            .to.equal(null);
+        expect(getPrinterIdFromStateId('bambulab-connect.0.A1_Mini.control.pause', 'bambulab-connect.0', ids)).to.equal(
+            'A1_Mini',
+        );
+        expect(getPrinterIdFromStateId('bambulab-connect.0.X1C.hms.hmsErrors', 'bambulab-connect.0', ids)).to.equal(
+            'X1C',
+        );
+        expect(getPrinterIdFromStateId('bambulab-connect.0.unknown.control.pause', 'bambulab-connect.0', ids)).to.equal(
+            null,
+        );
+        expect(getPrinterIdFromStateId('other.0.X1C.control.pause', 'bambulab-connect.0', ids)).to.equal(null);
     });
     describe('HMS translation cache', () => {
         it('reuses translation for repeated payloads and ignores the adapter marker', () => {
             const context = createPrinterContext({ config: {}, log: {} }, { id: 'P1', serial: 'S1' });
-            const payload = { '0': { attr: 1, code: 2 } };
+            const payload = { 0: { attr: 1, code: 2 } };
             let translations = 0;
-            const translate = entries => { translations++; return Object.keys(entries); };
+            const translate = entries => {
+                translations++;
+                return Object.keys(entries);
+            };
             const first = getCachedHmsErrorJson(context, payload, 'en', translate);
             payload.hmsErrors = true;
             const second = getCachedHmsErrorJson(context, payload, 'en', translate);
@@ -208,10 +216,13 @@ describe('printerRuntime', () => {
         it('invalidates on payload and language changes', () => {
             const context = createPrinterContext({ config: {}, log: {} }, { id: 'P1', serial: 'S1' });
             let translations = 0;
-            const translate = entries => { translations++; return Object.keys(entries); };
-            getCachedHmsErrorJson(context, { '0': { attr: 1, code: 2 } }, 'en', translate);
-            getCachedHmsErrorJson(context, { '0': { attr: 1, code: 3 } }, 'en', translate);
-            getCachedHmsErrorJson(context, { '0': { attr: 1, code: 3 } }, 'de', translate);
+            const translate = entries => {
+                translations++;
+                return Object.keys(entries);
+            };
+            getCachedHmsErrorJson(context, { 0: { attr: 1, code: 2 } }, 'en', translate);
+            getCachedHmsErrorJson(context, { 0: { attr: 1, code: 3 } }, 'en', translate);
+            getCachedHmsErrorJson(context, { 0: { attr: 1, code: 3 } }, 'de', translate);
             expect(translations).to.equal(3);
         });
         it('keeps caches separate between printers and clears cache for missing HMS', () => {
@@ -219,8 +230,11 @@ describe('printerRuntime', () => {
             const first = createPrinterContext(adapter, { id: 'P1', serial: 'S1' });
             const second = createPrinterContext(adapter, { id: 'P2', serial: 'S2' });
             let translations = 0;
-            const translate = entries => { translations++; return Object.keys(entries); };
-            const payload = { '0': { attr: 1, code: 2 } };
+            const translate = entries => {
+                translations++;
+                return Object.keys(entries);
+            };
+            const payload = { 0: { attr: 1, code: 2 } };
             getCachedHmsErrorJson(first, payload, 'en', translate);
             getCachedHmsErrorJson(second, payload, 'en', translate);
             expect(translations).to.equal(2);
@@ -229,5 +243,4 @@ describe('printerRuntime', () => {
             expect(second.hmsErrorCache).not.to.equal(null);
         });
     });
-
 });
