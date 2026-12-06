@@ -1,6 +1,6 @@
 // Don't silently swallow unhandled rejections
-process.on('unhandledRejection', e => {
-    throw e;
+process.on('unhandledRejection', (e) => {
+	throw e;
 });
 
 // enable the should interface with sinon
@@ -25,7 +25,7 @@ const adapterCoreStub = new Module(adapterCorePath);
 adapterCoreStub.filename = adapterCorePath;
 adapterCoreStub.loaded = true;
 adapterCoreStub.exports = {
-    getAbsoluteInstanceDataDir: adapter =>
-        path.join(os.tmpdir(), 'bambulab-connect-unit-tests', (adapter && adapter.namespace) || 'instance'),
+	getAbsoluteInstanceDataDir: (adapter) =>
+		path.join(os.tmpdir(), 'bambulab-connect-unit-tests', (adapter && adapter.namespace) || 'instance'),
 };
 require.cache[adapterCorePath] = adapterCoreStub;

@@ -62,10 +62,7 @@ describe('Type Conversion Tests', () => {
                 const attr = stateAttr[key];
                 return attr.modify && Array.isArray(attr.modify) && attr.modify.includes('tonumber');
             });
-            expect(problematicStates).to.have.lengthOf(
-                0,
-                `States still using deprecated 'tonumber': ${problematicStates.join(', ')}`,
-            );
+            expect(problematicStates).to.have.lengthOf(0, `States still using deprecated 'tonumber': ${problematicStates.join(', ')}`);
         });
 
         it('uses proper conversion methods for number types', () => {
