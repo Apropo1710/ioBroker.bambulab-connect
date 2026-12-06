@@ -1,9 +1,24 @@
 'use strict';
 
 const { expect } = require('chai');
-const { getPrinters, normalizePrinter, ensureUniqueIds, ensureUniqueSerials, getStalePrinterRootIds } = require('../lib/printerConfig');
+const {
+    getPrinters,
+    normalizePrinter,
+    ensureUniqueIds,
+    ensureUniqueSerials,
+    getStalePrinterRootIds,
+    hasChamberSensor,
+} = require('../lib/printerConfig');
 
 describe('printerConfig', () => {
+    it('knows which printers have no chamber sensor', () => {
+        expect(hasChamberSensor({ printerModel: 'A1 mini', serial: '0309DA000000001' })).to.equal(false);
+        expect(hasChamberSensor({ printerModel: 'P1-Series', serial: '0309DA000000002' })).to.equal(false);
+        expect(hasChamberSensor({ printerModel: 'A1', serial: '' })).to.equal(false);
+        expect(hasChamberSensor({ printerModel: 'X1C', serial: '00M09A000000003' })).to.equal(true);
+        expect(hasChamberSensor({ printerModel: 'H2C', serial: '31B8BK000000004' })).to.equal(true);
+    });
+
     it('migrates legacy single-printer configuration without losing connection settings', () => {
         const printers = getPrinters({
             host: ' 192.168.1.20 ',
@@ -81,7 +96,6 @@ describe('printerConfig', () => {
 
         expect(printer.id).to.equal('Etage_2_Drucker');
     });
-
 
     it('derives the object ID from the printer name without requiring a separate ID', () => {
         const printer = normalizePrinter({

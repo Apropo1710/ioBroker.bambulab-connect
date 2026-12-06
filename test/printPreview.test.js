@@ -83,6 +83,15 @@ describe('print preview', () => {
         });
     });
 
+    it('does not treat own models sliced while logged in as MakerWorld models', () => {
+        expect(
+            parseModelMetadata(
+                '<metadata name="Title">Kopf</metadata><metadata name="ProfileUserId">123</metadata>' +
+                    '<metadata name="ProfileUserName">me</metadata>',
+            ).makerWorld,
+        ).to.equal(false);
+    });
+
     it('prefers the plate from gcode_file', () => {
         expect(plateCandidates('', '/data/Metadata/plate_3.gcode')).to.deep.equal([3, 1]);
     });
@@ -116,7 +125,13 @@ describe('print preview', () => {
 
     it('adds a late preview to an already recorded entry and ignores design ID 0', () => {
         const tracker = new PrintHistoryTracker();
-        tracker.update({ gcode_state: 'RUNNING', subtask_name: 'Box', task_id: '0', gcode_start_time: START, design_id: '0' });
+        tracker.update({
+            gcode_state: 'RUNNING',
+            subtask_name: 'Box',
+            task_id: '0',
+            gcode_start_time: START,
+            design_id: '0',
+        });
         const entry = tracker.update({ gcode_state: 'FINISH' });
         expect(entry).to.include({ key: `start-${START}`, designId: null, previewFile: null });
         const meta = { previewFile: 'p/x.png', title: null, designer: null, makerWorld: false };

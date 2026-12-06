@@ -27,7 +27,13 @@ const PREVIEW_META_ID = 'previews';
 /** First preview attempt after a job was detected, and one retry (file may still be uploading). */
 const PREVIEW_DELAYS_MS = [20000, 180000];
 const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute library
-const { getPrinters, ensureUniqueIds, ensureUniqueSerials, getStalePrinterRootIds } = require('./lib/printerConfig');
+const {
+    getPrinters,
+    ensureUniqueIds,
+    ensureUniqueSerials,
+    getStalePrinterRootIds,
+    hasChamberSensor,
+} = require('./lib/printerConfig');
 const {
     DISCOVERY_STATE_ID,
     createAdminDiscoveryResponse,
@@ -277,6 +283,11 @@ class BambulabConnect extends utils.Adapter {
             await this.setStateAsync(`${printer.id}.info.connection`, { val: false, ack: true });
 
             await this.setupPrintHistory(context);
+
+            if (!hasChamberSensor(context.config)) {
+                // Remove the fixed 5 °C value of models without a chamber sensor (A1, A1 mini).
+                await this.delObjectAsync(`${printer.id}.temperature.chamber_temper`).catch(() => undefined);
+            }
 
             const adapterSetState = this.setState.bind(this);
             context.setState = (id, state, ack) => {
@@ -751,6 +762,9 @@ class BambulabConnect extends utils.Adapter {
                 // Newer firmware (X1C, H2 series) reports the chamber temperature only under
                 // device.ctc.info.temp; expose it where all models have it. The low 16 bits hold
                 // the current value (H2 series packs the target into the upper bits).
+                if (!hasChamberSensor(this.config)) {
+                    delete message.print.chamber_temper;
+                }
                 const ctcTemp = message.print.device?.ctc?.info?.temp;
                 if (message.print.chamber_temper == null && typeof ctcTemp === 'number' && ctcTemp >= 0) {
                     message.print.chamber_temper = ctcTemp & 0xffff;
