@@ -451,10 +451,13 @@ class BambulabConnect extends utils.Adapter {
                 // Recognise the job file by content when its name differs (H2C, MakerWorld prints).
                 verify: async localPath => {
                     const meta = await readPreview(localPath, job.file || null);
-                    return Boolean(
+                    if (
                         (job.name && meta.profileTitle === job.name) ||
-                            (job.designId && meta.designModelId === job.designId),
-                    );
+                        (job.designId && meta.designModelId === job.designId)
+                    ) {
+                        return true;
+                    }
+                    return `(title "${meta.title}", profile "${meta.profileTitle}", design ${meta.designModelId}; job design ${job.designId || '-'})`;
                 },
             });
             const result = await readPreview(tempFile, job.file || null);

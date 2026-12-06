@@ -6,7 +6,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { expect } = require('chai');
 const { PrintHistoryTracker } = require('../lib/printHistory');
-const { pickJobFile } = require('../lib/jobFile');
+const { pickJobFile, listEntryTime } = require('../lib/jobFile');
 const { parseModelMetadata, plateCandidates, readPreview } = require('../lib/threeMf');
 
 const START = 1764200000;
@@ -115,6 +115,20 @@ describe('print preview', () => {
         ];
         expect(pickJobFile(files, 'dragonbaby.3mf', 'dragonbaby')?.folder).to.equal('/cache');
         expect(pickJobFile(files, null, 'missing')).to.equal(null);
+    });
+
+    it('reads the modification time of vsftpd LIST entries', () => {
+        const now = new Date(Date.UTC(2026, 11, 6, 18, 0));
+        expect(listEntryTime({ rawModifiedAt: 'Dec  6 15:20' }, now)?.toISOString()).to.equal(
+            '2026-12-06T15:20:00.000Z',
+        );
+        expect(listEntryTime({ rawModifiedAt: 'Dec 31 23:00' }, now)?.toISOString()).to.equal(
+            '2025-12-31T23:00:00.000Z',
+        );
+        expect(listEntryTime({ rawModifiedAt: 'Mar  4  2025' }, now)?.toISOString()).to.equal(
+            '2025-03-04T00:00:00.000Z',
+        );
+        expect(listEntryTime({ rawModifiedAt: '' }, now)).to.equal(undefined);
     });
 
     it('keeps preview data and design ID with the job and its history entry', () => {
