@@ -748,6 +748,14 @@ class BambulabConnect extends utils.Adapter {
                     return raw; // Already realistic
                 }
 
+                // Newer firmware (X1C, H2 series) reports the chamber temperature only under
+                // device.ctc.info.temp; expose it where all models have it. The low 16 bits hold
+                // the current value (H2 series packs the target into the upper bits).
+                const ctcTemp = message.print.device?.ctc?.info?.temp;
+                if (message.print.chamber_temper == null && typeof ctcTemp === 'number' && ctcTemp >= 0) {
+                    message.print.chamber_temper = ctcTemp & 0xffff;
+                }
+
                 // Modify values of JSON for states which need modification
                 message.print.control = {};
                 if (message.print.cooling_fan_speed != null) {
