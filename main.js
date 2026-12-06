@@ -448,6 +448,14 @@ class BambulabConnect extends utils.Adapter {
                 gcodeFile: job.file || null,
                 subtaskName: job.name || null,
                 targetPath: tempFile,
+                // Recognise the job file by content when its name differs (H2C, MakerWorld prints).
+                verify: async localPath => {
+                    const meta = await readPreview(localPath, job.file || null);
+                    return Boolean(
+                        (job.name && meta.profileTitle === job.name) ||
+                            (job.designId && meta.designModelId === job.designId),
+                    );
+                },
             });
             const result = await readPreview(tempFile, job.file || null);
             let previewFile = null;

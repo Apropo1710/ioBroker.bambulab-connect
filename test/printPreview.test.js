@@ -80,6 +80,8 @@ describe('print preview', () => {
             title: 'Box',
             designer: null,
             makerWorld: false,
+            profileTitle: null,
+            designModelId: null,
         });
     });
 
@@ -90,6 +92,15 @@ describe('print preview', () => {
                     '<metadata name="ProfileUserName">me</metadata>',
             ).makerWorld,
         ).to.equal(false);
+    });
+
+    it('reads profile title and design id for recognising the job file', () => {
+        const meta = parseModelMetadata(
+            '<metadata name="ProfileTitle">0.2mm layer, 3 walls, 15% infill</metadata>' +
+                '<metadata name="DesignModelId">2518894</metadata>',
+        );
+        expect(meta.profileTitle).to.equal('0.2mm layer, 3 walls, 15% infill');
+        expect(meta.designModelId).to.equal('2518894');
     });
 
     it('prefers the plate from gcode_file', () => {
