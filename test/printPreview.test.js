@@ -6,7 +6,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { expect } = require('chai');
 const { PrintHistoryTracker } = require('../lib/printHistory');
-const { pickJobFile, listEntryTime } = require('../lib/jobFile');
+const { pickJobFile, listEntryTime, isSystemJobFile } = require('../lib/jobFile');
 const { parseModelMetadata, plateCandidates, readPreview } = require('../lib/threeMf');
 
 const START = 1764200000;
@@ -162,5 +162,19 @@ describe('print preview', () => {
         const meta = { previewFile: 'p/x.png', title: null, designer: null, makerWorld: false };
         expect(tracker.setJobMeta(`start-${START}`, meta)).to.equal(true);
         expect(JSON.parse(tracker.toJSON())[0].previewFile).to.equal('p/x.png');
+    });
+});
+
+describe('isSystemJobFile', () => {
+    it('detects firmware calibration G-code', () => {
+        expect(isSystemJobFile('/usr/etc/print/auto_cali_for_user_param.gcode')).to.equal(true);
+    });
+
+    it('keeps normal print jobs', () => {
+        expect(isSystemJobFile('/cache/Duschstangenablage 50mm Halterung_plate_3.gcode.3mf')).to.equal(false);
+        expect(isSystemJobFile('/sdcard/model.gcode.3mf')).to.equal(false);
+        expect(isSystemJobFile('Metadata/plate_1.gcode')).to.equal(false);
+        expect(isSystemJobFile(null)).to.equal(false);
+        expect(isSystemJobFile(undefined)).to.equal(false);
     });
 });

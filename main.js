@@ -17,7 +17,7 @@ const organizeTelemetry = require('./lib/telemetryStructure');
 const convert = require('./lib/converter'); // Load converter functions
 const deriveFirmwareUpdate = require('./lib/firmwareUpdate');
 const { ACTIVE_STATES, MAX_HISTORY_ENTRIES, PrintHistoryTracker, parseHistory } = require('./lib/printHistory');
-const { downloadJobFile } = require('./lib/jobFile');
+const { downloadJobFile, isSystemJobFile } = require('./lib/jobFile');
 const { readPreview } = require('./lib/threeMf');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -511,7 +511,9 @@ class BambulabConnect extends utils.Adapter {
                 key &&
                 key !== this.previewKey &&
                 ACTIVE_STATES.has(this.printHistory.lastState || '') &&
-                (job.file || job.name)
+                (job.file || job.name) &&
+                // Calibration and other firmware G-code has no 3MF on the printer.
+                !isSystemJobFile(job.file)
             ) {
                 this.previewKey = key;
                 this.schedulePreview(key, 0);
