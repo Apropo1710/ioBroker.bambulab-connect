@@ -115,6 +115,16 @@ describe('print preview', () => {
         ];
         expect(pickJobFile(files, 'dragonbaby.3mf', 'dragonbaby')?.folder).to.equal('/cache');
         expect(pickJobFile(files, null, 'missing')).to.equal(null);
+        const studio = [
+            { folder: '/', name: 'AllBases (1).gcode.3mf', size: 1 },
+            { folder: '/', name: 'Other.gcode.3mf', size: 1 },
+        ];
+        expect(pickJobFile(studio, '/data/Metadata/plate_1.gcode', 'AllBases (1)_plate_1')?.name).to.equal(
+            'AllBases (1).gcode.3mf',
+        );
+        expect(
+            pickJobFile([{ folder: '/', name: 'plate_1.gcode.3mf', size: 1 }], '/data/Metadata/plate_2.gcode', null),
+        ).to.equal(null);
     });
 
     it('reads the modification time of vsftpd LIST entries', () => {
