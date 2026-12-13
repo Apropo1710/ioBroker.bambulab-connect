@@ -435,7 +435,9 @@ class BambulabConnect extends utils.Adapter {
      */
     async loadPreview(key) {
         const job = this.printHistory?.job || {};
-        if (this.printHistory?.currentKey() !== key && !this.printHistory?.entries.some(entry => entry.key === key)) {
+        // The job fields (file, name, design) belong to the current key only; after a new job started
+        // they would describe the wrong print.
+        if (this.printHistory?.currentKey() !== key) {
             return;
         }
         const dataDir = utils.getAbsoluteInstanceDataDir(this);
@@ -504,6 +506,11 @@ class BambulabConnect extends utils.Adapter {
                     ack: true,
                 });
                 await this.cleanupPreviews(this);
+                // Cloud prints: the H2C did not have the 3MF on its storage while printing (13.12.2026),
+                // so look once more after the job has ended.
+                if (entry.key && !entry.previewFile && (entry.file || entry.name) && !isSystemJobFile(entry.file)) {
+                    this.schedulePreview(entry.key, 0);
+                }
             }
             const key = this.printHistory.currentKey();
             const job = this.printHistory.job;
