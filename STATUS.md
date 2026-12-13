@@ -34,7 +34,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 
 - `npm run test:unit` (Unit- und Paket-Tests) läuft lokal und in der CI („Test and Release“).
 - Die CI führt außerdem Lint und die TypeScript-Prüfung (`npm run check`) aus; beide müssen ohne Fehler durchlaufen (Stand 19.11.2026: 0 Warnungen, PR #12).
-- Die CI prüft zusätzlich den Adapterstart (Integrationstest) auf Ubuntu, Windows und macOS mit Node 22/24, mit der stabilen js-controller-Version (`controllerVersion: 'latest'`; die Vorgabe `dev` zog am 30.11.2026 eine fehlerhafte 8.0-Beta, bei der `iobroker.json` fehlte).
+- Die CI prüft zusätzlich den Adapterstart (Integrationstest) auf Ubuntu, Windows und macOS mit Node 22/24, mit der stabilen js-controller-Version (`controllerVersion: 'stable'`, npm-Tag `stable`; die Vorgabe `dev` zog am 30.11.2026 eine fehlerhafte 8.0-Beta, und seit 10.12.2026 zeigt auch `latest` auf js-controller 8.0.0 – beide scheitern mit fehlender `iobroker.json`).
 - CI-Erfolg ersetzt keinen Test am echten Drucker.
 
 ## Offene Punkte
@@ -53,5 +53,5 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 5. Eigene Änderungen nach grünen lokalen Prüfungen (lint, check, test:unit) sofort per PR nach `main` übernehmen; installiert wird immer von `main`, nie von einem Branch (Nutzerentscheidung 01.12.2026). Der Test am Drucker folgt danach und bleibt hier offener Punkt, bis er bestätigt ist. Ausnahme: Dependabot-Updates (einmal im Monat am 13.; Laufzeit-Bibliotheken nur Fehlerkorrekturen und Sicherheitsupdates, Entwicklungswerkzeuge auch kleinere Updates) werden nach grüner Test-Matrix automatisch gemergt und bei der nächsten Installation am Drucker mitgetestet – ein Merge auf `main` aktualisiert die laufende ioBroker-Installation nicht.
 6. Herkunftshinweis und MIT-Lizenz erhalten.
 7. Keine veralteten Branches, PRs oder Dateien liegen lassen.
-8. Getestet wird immer gegen die stabile ioBroker-Version (`controllerVersion: 'latest'` in `test/integration.js`), nie gegen Beta oder `dev` – der Nutzer setzt selbst nur stable ein (Nutzerentscheidung 01.12.2026).
+8. Getestet wird immer gegen die stabile ioBroker-Version (`controllerVersion: 'stable'` in `test/integration.js`), nie gegen Beta oder `dev` – der Nutzer setzt selbst nur stable ein (Nutzerentscheidung 01.12.2026).
 9. Arbeitsregeln für Menschen und KI-Werkzeuge stehen in `AGENTS.md` (`CLAUDE.md` verweist darauf); der Workflow „Docs guard“ verhindert weitere Statusdateien.
