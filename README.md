@@ -107,6 +107,8 @@ When a job starts, the adapter downloads its 3MF once from the printer's local F
 
 `designId` is the MakerWorld model ID reported by the printer (`print.design_id`; link `https://makerworld.com/models/<designId>`). Not every printer reports it (e.g. A1 Mini). These fields are added to the history entries; `<printer>.history.current` holds the same data for the current job. No cloud access is used.
 
+The 3MF must be readable on the printer's SD card / USB drive. For cloud prints enable "Store sent files on external storage" (Bambu Studio, printer options); otherwise H2-series printers keep the file only in internal storage, which is not accessible, and no preview is shown.
+
 ## Changelog
 <!--
 	Placeholder for the next version (at the beginning of the line):
