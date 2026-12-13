@@ -117,6 +117,7 @@ When a job starts, the adapter downloads its 3MF once from the printer's local F
 * (Apropo1710) Preview picture, title, designer and MakerWorld ID per job (3MF loaded once per job via local FTPS); `<printer>.history.current`
 * (Apropo1710) Fix: `<printer>.info.connection` is set to `true` when the printer connects (was always `false`)
 * (Apropo1710) No preview lookup for calibration and other firmware G-code (`/usr/...`), avoids a needless FTP scan and log entry
+* (Apropo1710) State definitions for `current_temp`, `target_temp`, `extruder_index` and `length` from newer printer firmware (no more "State attribute definition missing" warnings)
 
 ### 0.4.14 (2026-11-22)
 * (Apropo1710) `err2.err_code` accepts text error codes sent by the H2C while an error is active
