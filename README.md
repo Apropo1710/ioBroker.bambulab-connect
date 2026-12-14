@@ -120,6 +120,7 @@ The 3MF must be readable on the printer's SD card / USB drive. For cloud prints 
 * (Apropo1710) Fix: `<printer>.info.connection` is set to `true` when the printer connects (was always `false`)
 * (Apropo1710) No preview lookup for calibration and other firmware G-code (`/usr/...`), avoids a needless FTP scan and log entry
 * (Apropo1710) Print preview: job file is also found when the name differs only by `_plate_<n>`; the log lists subfolders and undated files when the file is not found
+* (Apropo1710) `vt_tray: null` from the printer is ignored (no warning, the `ams.vt_tray` folder stays)
 * (Apropo1710) State definitions for `current_temp`, `target_temp`, `extruder_index` and `length` from newer printer firmware (no more "State attribute definition missing" warnings)
 
 ### 0.4.14 (2026-11-22)

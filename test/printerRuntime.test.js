@@ -7,6 +7,7 @@ const {
     shutdownPrinterContext,
     markPrinterDisconnected,
     getCachedHmsErrorJson,
+    dropNullStructures,
 } = require('../lib/printerRuntime');
 
 describe('printerRuntime', () => {
@@ -192,6 +193,13 @@ describe('printerRuntime', () => {
             .to.equal(null);
         expect(getPrinterIdFromStateId('other.0.X1C.control.pause', 'bambulab-connect.0', ids))
             .to.equal(null);
+    });
+    it('drops a null vt_tray so the vt_tray folder is not replaced by a state', () => {
+        const print = { vt_tray: null, nozzle_temper: 30 };
+        dropNullStructures(print);
+        expect(print).to.deep.equal({ nozzle_temper: 30 });
+        const tray = { vt_tray: { id: '254' } };
+        expect(dropNullStructures(tray).vt_tray).to.deep.equal({ id: '254' });
     });
     describe('HMS translation cache', () => {
         it('reuses translation for repeated payloads and ignores the adapter marker', () => {

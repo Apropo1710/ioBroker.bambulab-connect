@@ -45,6 +45,7 @@ const {
     shutdownPrinterContext,
     markPrinterDisconnected,
     getCachedHmsErrorJson,
+    dropNullStructures,
 } = require('./lib/printerRuntime');
 
 const timeouts = {}; // Object array containing all running timers
@@ -848,6 +849,7 @@ class BambulabConnect extends utils.Adapter {
                     gcode_start_timeFormatted = gcode_start_timeFormatted.replace('"', '');
                     message.print.gcode_start_timeFormatted = gcode_start_timeFormatted;
                 }
+                dropNullStructures(message.print);
                 if (message.print.vt_tray != null && message.print.vt_tray.bed_temp != null) {
                     message.print.vt_tray.bed_temp = +message.print.vt_tray.bed_temp;
                 }
