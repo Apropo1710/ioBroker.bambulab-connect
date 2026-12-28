@@ -8,9 +8,29 @@ const {
     ensureUniqueSerials,
     getStalePrinterRootIds,
     hasChamberSensor,
+    cameraType,
+    cameraAccessList,
 } = require('../lib/printerConfig');
 
 describe('printerConfig', () => {
+    it('picks the camera protocol per model', () => {
+        expect(cameraType({ printerModel: 'A1 mini', serial: '0309DA000000001' })).to.equal('jpeg');
+        expect(cameraType({ printerModel: 'X1C', serial: '0309DA000000002' })).to.equal('jpeg');
+        expect(cameraType({ printerModel: 'P1S', serial: '' })).to.equal('jpeg');
+        expect(cameraType({ printerModel: 'X1C', serial: '00M09A000000003' })).to.equal('rtsp');
+        expect(cameraType({ printerModel: 'H2C', serial: '31B8BK000000004' })).to.equal('rtsp');
+    });
+
+    it('lists camera access without the serial number', () => {
+        const list = cameraAccessList([
+            { id: 'Bambu_H2C', name: 'Bambu H2C', host: '192.168.1.5', Password: 'code1234', serial: '31B8BK000000004', printerModel: 'H2C' },
+        ]);
+        expect(list).to.deep.equal([
+            { id: 'Bambu_H2C', name: 'Bambu H2C', host: '192.168.1.5', accessCode: 'code1234', cameraType: 'rtsp' },
+        ]);
+        expect(cameraAccessList([])).to.deep.equal([]);
+    });
+
     it('knows which printers have no chamber sensor', () => {
         expect(hasChamberSensor({ printerModel: 'A1 mini', serial: '0309DA000000001' })).to.equal(false);
         expect(hasChamberSensor({ printerModel: 'P1-Series', serial: '0309DA000000002' })).to.equal(false);
