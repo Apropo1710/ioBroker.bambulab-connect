@@ -57,4 +57,13 @@ describe('Printer telemetry folder organization', () => {
         expect(organizeTelemetry(null)).to.equal(null);
         expect(organizeTelemetry('payload')).to.equal('payload');
     });
+
+    it('lists stale AMS unit folders only when the unit count changes', () => {
+        const { staleAmsUnitIndexes } = require('../lib/telemetryStructure');
+        expect(staleAmsUnitIndexes(1, undefined)).to.deep.equal([1, 2, 3, 4, 5, 6, 7]);
+        expect(staleAmsUnitIndexes(2, 1)).to.deep.equal([2, 3, 4, 5, 6, 7]);
+        expect(staleAmsUnitIndexes(2, 2)).to.deep.equal([]);
+        expect(staleAmsUnitIndexes(8, 2)).to.deep.equal([]);
+        expect(staleAmsUnitIndexes(-1, 2)).to.deep.equal([]);
+    });
 });
