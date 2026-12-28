@@ -29,6 +29,7 @@ const PREVIEW_DELAYS_MS = [20000, 180000];
 const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute library
 const {
     getPrinters,
+    cameraAccessList,
     ensureUniqueIds,
     ensureUniqueSerials,
     getStalePrinterRootIds,
@@ -75,6 +76,8 @@ class BambulabConnect extends utils.Adapter {
         this.currentPrintingState = null;
         this.messageQueue = Promise.resolve();
         this.printers = new Map();
+        /** @type {object[]} Valid printer configurations, for the camera access command. */
+        this.cameraPrinters = [];
         this.discoveryInProgress = false;
         this.lastDiscoveryResult = '';
         this.on('ready', this.onReady.bind(this));
@@ -189,6 +192,7 @@ class BambulabConnect extends utils.Adapter {
                 `Skipping configured printer "${printer.name || printer.id}" (${printer.serial || 'no serial'}): ${reason}.`,
             );
         });
+        this.cameraPrinters = printers;
         if (!printers.length) {
             this.log.error(
                 'No valid printer configured. Please add at least one printer with IP, serial and access token.',
@@ -1389,6 +1393,12 @@ class BambulabConnect extends utils.Adapter {
 
         if (!obj.callback) {
             this.log.warn(`Admin command "${obj.command}" arrived without a callback; cannot return a response.`);
+            return;
+        }
+
+        if (obj.command === 'getCameraAccess') {
+            // Lets an app (HomePilot) open the printer cameras without entering the access codes again.
+            this.sendTo(obj.from, obj.command, { printers: cameraAccessList(this.cameraPrinters) }, obj.callback);
             return;
         }
 
