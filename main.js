@@ -14,7 +14,7 @@ const { default: axios } = require('axios'); // Http request library
 
 const jsonExplorer = require('./lib/jsonExplorer'); // Local optimized jsonExplorer implementation
 const organizeTelemetry = require('./lib/telemetryStructure');
-const { staleAmsUnitIndexes } = organizeTelemetry;
+const { amsUnitsNeedRebuild } = organizeTelemetry;
 const convert = require('./lib/converter'); // Load converter functions
 const deriveFirmwareUpdate = require('./lib/firmwareUpdate');
 const { ACTIVE_STATES, MAX_HISTORY_ENTRIES, PrintHistoryTracker, parseHistory } = require('./lib/printHistory');
@@ -976,8 +976,8 @@ class BambulabConnect extends utils.Adapter {
 
             // Explore JSON & create states
             const organizedPrint = organizeTelemetry(message.print);
+            await this.rebuildAmsUnitsIfChanged(organizedPrint.ams?.units);
             const returnJONexplorer = await jsonExplorer.traverseJson(organizedPrint, this.printerId, false, false, 0);
-            await this.removeStaleAmsUnits(organizedPrint.ams?.units);
             if (this.log.level === 'debug' || this.log.level === 'silly') {
                 this.log.debug(`Response of JSONexploer: ${JSON.stringify(returnJONexplorer)}`);
             }
@@ -988,30 +988,32 @@ class BambulabConnect extends utils.Adapter {
     }
 
     /**
-     * Removes AMS units the printer no longer reports (e.g. an AMS moved to another printer).
-     * The unit list of a report is complete, so folders ams.units.<n> beyond its length are stale.
-     * Runs only when the number of units changes, and once after the start.
+     * Rebuilds ams.units when the number of reported AMS units changes (e.g. an AMS moved to another
+     * printer), so no unit or tray of a removed AMS remains. The report is written right afterwards.
      *
      * @param {unknown} units Reported AMS unit array (organized telemetry).
      */
-    async removeStaleAmsUnits(units) {
+    async rebuildAmsUnitsIfChanged(units) {
         if (!Array.isArray(units)) {
             return;
         }
-        const stale = staleAmsUnitIndexes(units.length, this.lastAmsUnitCount);
+        const previous = this.lastAmsUnitCount;
+        if (!amsUnitsNeedRebuild(units.length, previous)) {
+            return;
+        }
         this.lastAmsUnitCount = units.length;
-        for (const index of stale) {
-            const id = `${this.printerId}.ams.units.${index}`;
-            try {
-                if (await this.getObjectAsync(id)) {
+        const id = `${this.printerId}.ams.units`;
+        try {
+            if (await this.getObjectAsync(id)) {
+                if (previous !== undefined) {
                     this.log.info(
-                        `AMS unit ${index + 1} is no longer reported by "${this.printerName}"; removing its states`,
+                        `"${this.printerName}" now reports ${units.length} AMS unit(s) instead of ${previous}; rebuilding the AMS states`,
                     );
-                    await jsonExplorer.deleteEverything(id);
                 }
-            } catch (e) {
-                this.log.debug(`Could not remove stale AMS unit ${id}: ${e}`);
+                await jsonExplorer.deleteEverything(id);
             }
+        } catch (e) {
+            this.log.debug(`Could not rebuild ${id}: ${e}`);
         }
     }
 
