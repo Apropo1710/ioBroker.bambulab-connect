@@ -58,11 +58,19 @@ describe('Printer telemetry folder organization', () => {
         expect(organizeTelemetry('payload')).to.equal('payload');
     });
 
-    it('rebuilds AMS units only when the unit count changes', () => {
-        const { amsUnitsNeedRebuild } = require('../lib/telemetryStructure');
-        expect(amsUnitsNeedRebuild(2, undefined)).to.equal(true);
-        expect(amsUnitsNeedRebuild(2, 3)).to.equal(true);
-        expect(amsUnitsNeedRebuild(2, 2)).to.equal(false);
-        expect(amsUnitsNeedRebuild(-1, 2)).to.equal(false);
+    it('rebuilds AMS units only when the AMS layout changes', () => {
+        const { amsUnitsLayout, amsUnitsNeedRebuild } = require('../lib/telemetryStructure');
+        const fourTrays = [{}, {}, {}, {}];
+        const ams = { id: '0', tray: fourTrays };
+        const otherAms = { id: '1', tray: fourTrays };
+        const ht = { id: '128', tray: [{}] };
+        expect(amsUnitsLayout([ams, ht])).to.equal('0:4|128:1');
+        expect(amsUnitsLayout(undefined)).to.equal(undefined);
+        expect(amsUnitsNeedRebuild(amsUnitsLayout([ams, ht]), undefined)).to.equal(true);
+        expect(amsUnitsNeedRebuild(amsUnitsLayout([ams, ht]), amsUnitsLayout([ams, otherAms, ht]))).to.equal(true);
+        // Same count, but an AMS HT took the position of a four-slot AMS.
+        expect(amsUnitsNeedRebuild(amsUnitsLayout([ams, ht]), amsUnitsLayout([ams, otherAms]))).to.equal(true);
+        expect(amsUnitsNeedRebuild(amsUnitsLayout([ams, ht]), amsUnitsLayout([ams, ht]))).to.equal(false);
+        expect(amsUnitsNeedRebuild(undefined, '0:4')).to.equal(false);
     });
 });
