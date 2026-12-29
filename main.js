@@ -14,7 +14,7 @@ const { default: axios } = require('axios'); // Http request library
 
 const jsonExplorer = require('./lib/jsonExplorer'); // Local optimized jsonExplorer implementation
 const organizeTelemetry = require('./lib/telemetryStructure');
-const { amsUnitsNeedRebuild } = organizeTelemetry;
+const { amsUnitsLayout, amsUnitsNeedRebuild } = organizeTelemetry;
 const convert = require('./lib/converter'); // Load converter functions
 const deriveFirmwareUpdate = require('./lib/firmwareUpdate');
 const { ACTIVE_STATES, MAX_HISTORY_ENTRIES, PrintHistoryTracker, parseHistory } = require('./lib/printHistory');
@@ -988,8 +988,8 @@ class BambulabConnect extends utils.Adapter {
     }
 
     /**
-     * Rebuilds ams.units when the number of reported AMS units changes (e.g. an AMS moved to another
-     * printer), so no unit or tray of a removed AMS remains. The report is written right afterwards.
+     * Rebuilds ams.units when the reported AMS layout changes (e.g. an AMS moved to another
+     * printer or an AMS HT took the position of an AMS), so no unit or tray of a removed AMS remains. The report is written right afterwards.
      *
      * @param {unknown} units Reported AMS unit array (organized telemetry).
      */
@@ -997,17 +997,18 @@ class BambulabConnect extends utils.Adapter {
         if (!Array.isArray(units)) {
             return;
         }
-        const previous = this.lastAmsUnitCount;
-        if (!amsUnitsNeedRebuild(units.length, previous)) {
+        const layout = amsUnitsLayout(units);
+        const previous = this.lastAmsUnitLayout;
+        if (!amsUnitsNeedRebuild(layout, previous)) {
             return;
         }
-        this.lastAmsUnitCount = units.length;
+        this.lastAmsUnitLayout = layout;
         const id = `${this.printerId}.ams.units`;
         try {
             if (await this.getObjectAsync(id)) {
                 if (previous !== undefined) {
                     this.log.info(
-                        `"${this.printerName}" now reports ${units.length} AMS unit(s) instead of ${previous}; rebuilding the AMS states`,
+                        `"${this.printerName}" reports a changed AMS layout (${layout} instead of ${previous}); rebuilding the AMS states`,
                     );
                 }
                 await jsonExplorer.deleteEverything(id);
