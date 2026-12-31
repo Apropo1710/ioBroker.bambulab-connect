@@ -122,6 +122,7 @@ The 3MF must be readable on the printer's SD card / USB drive. For cloud prints 
 * (Apropo1710) Print preview: job file is also found when the name differs only by `_plate_<n>`; the log lists subfolders and undated files when the file is not found
 * (Apropo1710) `vt_tray: null` from the printer is ignored (no warning, the `ams.vt_tray` folder stays)
 * (Apropo1710) State definitions for `current_temp`, `target_temp`, `extruder_index` and `length` from newer printer firmware (no more "State attribute definition missing" warnings)
+* (Apropo1710) `remain_g` is cleared for spools without RFID data (third-party filament) instead of keeping the grams of the previous spool
 
 ### 0.4.14 (2026-11-22)
 * (Apropo1710) `err2.err_code` accepts text error codes sent by the H2C while an error is active
