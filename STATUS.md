@@ -4,6 +4,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 
 ## Stand 22.11.2026 – Version 0.4.14
 
+- **Auf `main` (01.01.2027):** Objektbaum vollständig: Listen-Ebenen (z. B. `ams.units`, `ams.units.<n>.tray`, `lighting.lights_report`) bekommen einen Ordner, `<Drucker>.hms` einen Kanal (`ensureArrayFolder` in `lib/jsonExplorer.js`). Fehlende werden auch bei bestehenden Installationen ergänzt, sobald der Drucker die Liste meldet; vorhandene Objekte und IDs bleiben unverändert. In ioBroker noch nicht bestätigt.
 - **Auf `main`, noch nicht am Drucker getestet (auf Nutzerwunsch vor dem Hardwaretest übernommen, 27.11.2026):** Druckverlauf pro Drucker in `<Drucker>.history.jobs` (letzte 50 beendete/fehlgeschlagene Drucke als JSON) – Datenquelle für die Bambu-Anzeige in HomePilot.
 - **Auf `main`, noch nicht am Drucker getestet (auf Nutzerwunsch vor dem Hardwaretest übernommen, 01.12.2026):** Vorschaubild, Titel, Designer und MakerWorld-ID pro Druck für HomePilot. Der Adapter lädt einmal pro Druck die 3MF per FTPS (Port 990) vom Drucker, legt das Plattenbild als Datei in `previews/<Drucker>/<Auftrag>.png` ab und ergänzt `history.jobs` sowie den neuen Datenpunkt `history.current`. Neue Abhängigkeit `basic-ftp`. `design_id` melden H2C und X1C, der A1 Mini nicht.
 - **Auf `main` (06.12.2026, am A1 Mini 2 bestätigt):** A1 und A1 mini haben keinen Kammersensor, melden aber fest 5 °C: `temperature.chamber_temper` wird dort nicht mehr geschrieben und beim Start gelöscht (Erkennung über das eingestellte Modell oder die Seriennummer 030…/039…). MakerWorld-Erkennung: `ProfileUserId` zählt nicht mehr (setzt Bambu Studio auch bei eigenen Modellen), `DesignerUserId` nur mit Designer.
@@ -54,7 +55,7 @@ Einzige Statusdatei des Projekts. Sie wird nur auf `main` gepflegt, kurz gehalte
 
 Hier stehen Wünsche und kleine Mängel, die kein eigenes Update wert sind. Sie werden beim nächsten ohnehin anstehenden Update alle mit eingebaut und danach hier gelöscht.
 
-- **Fehlende Zwischenebenen im Objektbaum anlegen** (Nutzerwunsch 01.01.2027, Befund Admin 8.5.4 „Gesundheit“ → „Adapter-Diagnose“; 40 Stellen bei vier Druckern): Für übergeordnete Ebenen ohne eigenes Objekt einen `folder` oder `channel` mit anlegen, auch bei bestehenden Installationen; IDs und vorhandene Objekte unverändert lassen. Betroffen unter `<Drucker>`: `hms`, `ams.units`, `ams.units.<n>.tray`, `ams.vir_slot`, `device.care`, `device.info`, `device.device.airduct.modeList`, `device.device.airduct.parts`, `device.device.extruder.info`, `device.device.nozzle.info`, `lighting.lights_report`, `network.net.info`, `print.job.stage`, `raw.2D.bs.bi`, `status.upgrade_state.mc_for_ams_firmware.firmware`, `status.upgrade_state.new_ver_list`. Stellen: `lib/jsonExplorer.js` (Listen), `main.js` (`hms`).
+- Zurzeit keine offenen Wünsche.
 
 ## Regeln für Änderungen
 

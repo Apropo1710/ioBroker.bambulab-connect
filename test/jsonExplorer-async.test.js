@@ -78,6 +78,24 @@ describe('Local jsonExplorer async traversal', () => {
         ]);
         expect(stateWrites).to.have.lengthOf(3);
     });
+    it('creates a folder for arrays whose items are stored below it, once', async () => {
+        const payload = { ams: { units: [{ tray: [{ id: 0 }] }], empty: [{}] } };
+        await jsonExplorer.traverseJson(payload, 'printer', false, false, 0, false);
+        await jsonExplorer.traverseJson(payload, 'printer', false, false, 0, false);
+
+        const folders = writes.filter(entry => entry.kind === 'extend' && entry.object.type === 'folder');
+        expect(folders.map(entry => entry.id)).to.deep.equal(['printer.ams.units', 'printer.ams.units.0.tray']);
+        expect(folders[0].object.common.name).to.equal('units');
+    });
+
+    it('never changes an existing object of an array level', async () => {
+        mockAdapter.getObjectAsync = async id =>
+            id === 'printer.units' ? { type: 'channel', common: { name: 'My name' } } : null;
+        await jsonExplorer.traverseJson({ units: [{ id: 0 }] }, 'printer', false, false, 0, false);
+
+        expect(writes.filter(entry => entry.id === 'printer.units')).to.have.lengthOf(0);
+    });
+
     it('creates structure objects only once across repeated MQTT-style updates', async () => {
         const payload = { nested: { enabled: true } };
 
