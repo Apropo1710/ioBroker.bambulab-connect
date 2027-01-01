@@ -13,7 +13,7 @@ ioBroker-Adapter „BambuLab Connect“ für mehrere BambuLab-3D-Drucker (u. a. 
 
 ## Unverhandelbar
 
-- **`STATUS.md` ist die einzige Statusdatei.** Keine weiteren Status-, Plan-, Übergabe-, TODO- oder Notizdateien anlegen, auch nicht „vorübergehend“. Der Workflow „Docs guard“ schlägt fehl, wenn eine weitere solche Datei auftaucht. `STATUS.md` nur bei echten Änderungen aktualisieren, keine reinen Status-Commits.
+- **`STATUS.md` ist die einzige Statusdatei.** Keine weiteren Status-, Plan-, Übergabe-, TODO- oder Notizdateien anlegen, auch nicht „vorübergehend“. Der Workflow „Docs guard“ schlägt fehl, wenn eine weitere solche Datei auftaucht. `STATUS.md` nur bei echten Änderungen aktualisieren, keine reinen Status-Commits. Ausnahme: neue Punkte auf der Sammelliste in `STATUS.md` werden sofort eingetragen.
 - **Ablauf:** `main` ist geschützt; jede Änderung über Branch und Pull Request, der Branch wird nach dem Merge automatisch gelöscht. Vorher `npm run lint`, `npm run check` und `npm run test:unit` ausführen.
 - **Eigene Änderungen nach grünen lokalen Prüfungen direkt per PR nach `main` übernehmen** – installiert wird immer von `main`, nie von einem Branch (Nutzerentscheidung 01.12.2026). Der Hardwaretest folgt danach und bleibt bis zur Bestätigung offener Punkt in `STATUS.md`. CI-Ergebnis, lokale Tests und Hardwaretest klar unterscheiden. Dependabot-Updates werden nach grüner Test-Matrix automatisch gemergt (siehe `STATUS.md`, Regel 5).
 - **Herkunftshinweis und MIT-Lizenz** des Original-Adapters erhalten.
