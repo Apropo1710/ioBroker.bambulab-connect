@@ -1180,6 +1180,13 @@ class BambulabConnect extends utils.Adapter {
             this.subscribeStates(`${this.printerId}.control.${state}`);
         }
 
+        this.extendObject(`${this.printerId}.hms`, {
+            type: 'channel',
+            common: {
+                name: 'Health Management System (HMS)',
+            },
+        });
+
         for (const state in hmstates) {
             this.extendObject(`${this.printerId}.hms.${state}`, {
                 type: 'state',
