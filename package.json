@@ -20,7 +20,7 @@
     "node": ">= 22"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.4.1",
+    "@iobroker/adapter-core": "^3.5.0",
     "axios": "^1.13.5",
     "basic-ftp": "^5.3.1",
     "mqtt": "^5.15.0"
